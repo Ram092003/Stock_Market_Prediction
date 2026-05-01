@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ ticker }} - Analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #0f172a; /* Dark blue background */
+      color: #e2e8f0;      /* Light text */
+    }
+    .wrap { max-width: 1100px; margin: auto; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header img { height: 50px; }
+    .back { text-decoration: none; color: #38bdf8; margin-bottom: 20px; display: inline-block; }
+    h1, h3 { color: #f1f5f9; }
+
+    .chart { margin-top: 30px; background: #1e293b; padding: 15px; border-radius: 12px; }
+
+    .summary, .sim {
+      margin-top: 30px;
+      background: #1e293b; 
+      padding: 20px; 
+      border-radius: 12px; 
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .summary h3 { color: #38bdf8; }
+    .summary ul { margin-left: 20px; }
+    .summary li { margin-bottom: 8px; }
+
+    .sim label { margin-right: 5px; }
+    .sim input, .sim select {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 6px;
+      border-radius: 6px;
+    }
+    .sim button {
+      background: #10b981;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+    .sim button:hover { background: #059669; }
+    #sim-out { margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="{{ url_for('index') }}" class="back">← Back</a>
+    <header>
+      <img src="{{ url_for('static', filename='logos/' + ticker + '.png') }}" onerror="this.style.display='none'">
+      <div>
+        <h1>{{ ticker }}</h1>
+        <p>Verdict: <strong>{{ verdict }}</strong></p>
+      </div>
+    </header>
+
+    <div id="yearly" class="chart"></div>
+    <div id="monthly" class="chart"></div>
+    <div id="future" class="chart"></div>
+
+    <div class="summary">
+      <h3>Advantages</h3>
+      <ul>
+        {% for a in advantages %}
+          <li>{{ a }}</li>
+        {% endfor %}
+      </ul>
+      <h3>Disadvantages</h3>
+      <ul>
+        {% for d in disadvantages %}
+          <li>{{ d }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="sim">
+      <h3>Quick simulate</h3>
+      <label>Amount (₹): </label>
+      <input id="amt" type="number" value="10000" min="1">
+      <label>Years: </label>
+      <select id="yrs">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+      <button id="sim-btn">Simulate</button>
+      <div id="sim-out"></div>
+    </div>
+  </div>
+
+<script>
+  const yearly = {{ yearly | tojson }};
+  const monthly = {{ monthly | tojson }};
+  const future_yearly = {{ future_yearly | tojson }};
+  const ticker = "{{ ticker }}";
+
+  // Yearly chart (2015-2025)
+  {
+    const years = yearly.map(r => r.Year);
+    const start = yearly.map(r => r.StartPrice);
+    const end   = yearly.map(r => r.EndPrice);
+    Plotly.newPlot('yearly', [
+      { x: years, y: start, name: 'Year Start', mode: 'lines+markers', line: {color: '#38bdf8'} },
+      { x: years, y: end,   name: 'Year End',   mode: 'lines+markers', line: {color: '#f97316'} }
+    ], {
+      paper_bgcolor:'#1e293b', plot_bgcolor:'#1e293b',
+      font:{color:'#e2e8f0'},
+      title: `${ticker} - Yearly Start/End (2015-2025)`
+    });
+  }
+
+  // Monthly chart (2022-2025 last 36 months)
+  {
+    const mLabels = monthly.map(r => (new Date(r.Date)).toLocaleDateString());
+    const mOpen = monthly.map(r => r.Open);
+    const mClose = monthly.map(r => r.Close);
+    Plotly.newPlot('monthly', [
+      { x: mLabels, y: mOpen, name: 'Month Open', mode: 'lines', line:{color:'#22c55e'} },
+      { x: mLabels, y: mClose, name: 'Month Close', mode: 'lines', line:{color:'#ef4444'} }
+    ], {
+      paper_bgcolor:'#1e293b', plot_bgcolor:'#1e293b',
+      font:{color:'#e2e8f0'},
+      title: `${ticker} - Monthly (2022-2025) Open vs Close`,
+      xaxis:{tickangle:-45}
+    });
+  }
+
+  // Future chart (Next 3 years manual)
+  {
+    const fy = future_yearly.map(r => r.Year);
+    const fstart = future_yearly.map(r => r.StartPrice);
+    const fend = future_yearly.map(r => r.EndPrice);
+    Plotly.newPlot('future', [
+      { x: fy, y: fstart, name:'Predicted Start', mode:'lines+markers', line:{dash:'dot',color:'#a855f7'} },
+      { x: fy, y: fend,    name:'Predicted End',   mode:'lines+markers', line:{dash:'dot',color:'#eab308'} }
+    ], {
+      paper_bgcolor:'#1e293b', plot_bgcolor:'#1e293b',
+      font:{color:'#e2e8f0'},
+      title: `${ticker} - Predicted (Next 3 Years)`
+    });
+  }
+
+  // Simulation
+  document.getElementById('sim-btn').onclick = async () => {
+    const amount = Number(document.getElementById('amt').value || 10000);
+    const years = Number(document.getElementById('yrs').value || 1);
+    const res = await fetch('/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticker, amount, years })
+    });
+    const j = await res.json();
+    if (j.error) {
+      document.getElementById('sim-out').innerText = j.error;
+    } else {
+      document.getElementById('sim-out').innerHTML = `
+        <p><b>Buy Price:</b> ₹${j.buy_price} <br>
+        <b>Predicted Price after ${years} year(s):</b> ₹${j.predicted_end} <br>
+        <b>Final Value:</b> ₹${j.final_value} <br>
+        <b>${j.profit >= 0 ? 'Profit' : 'Loss'}:</b> ₹${j.profit} (${j.pct.toFixed(2)}%)</p>
+      `;
+    }
+  };
+</script>
+</body>
+</html>

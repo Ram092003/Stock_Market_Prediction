@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Invest Simulator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="wrap">
+    <a href="{{ url_for('index') }}">← Home</a>
+    <h1>Investment Simulator</h1>
+
+    <form id="simform">
+      <label>Company</label>
+      <select id="company">
+        {% for c in companies %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+      <label>Amount</label><input id="amount" type="number" value="10000">
+      <label>Years</label>
+      <select id="years"><option>1</option><option>3</option></select>
+      <button type="button" id="run">Run</button>
+    </form>
+
+    <div id="result"></div>
+    <a href="{{ url_for('index') }}">Back</a>
+  </div>
+
+<script>
+document.getElementById('run').onclick = async () => {
+  const payload = {
+    ticker: document.getElementById('company').value,
+    amount: Number(document.getElementById('amount').value),
+    years: Number(document.getElementById('years').value)
+  };
+  const res = await fetch('/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+  const j = await res.json();
+  if (j.error) document.getElementById('result').innerText = j.error;
+  else document.getElementById('result').innerHTML =
+    `<p>Predicted final value: ₹${j.final_value} · Profit: ₹${j.profit} (${j.pct.toFixed(2)}%)</p>`;
+};
+</script>
+</body>
+</html>

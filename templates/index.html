@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Stock Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>📈 Multi-Company Stock Predictor</h1>
+      <p>Select a company to view analysis</p>
+    </header>
+
+    <main>
+      <section class="grid">
+        {% for c in companies %}
+        <a class="card" href="{{ url_for('company_page', ticker=c) }}">
+          <img src="{{ url_for('static', filename='logos/' + c + '.png') }}" alt="{{c}} logo" onerror="this.style.display='none'">
+          <h3>{{ c }}</h3>
+        </a>
+        {% endfor %}
+      </section>
+
+      <section class="actions">
+       
+      </section>
+    </main>
+  </div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
